@@ -4,8 +4,7 @@ News/briefing site: articles are researched and summarised by Claude on request.
 
 ## Stack
 - Next.js 15, React 18, TypeScript, plain CSS (`app/globals.css`); no Tailwind
-- Theme tokens (palette, Geist, cards, pills) come from `../obsidian-yearbook/src/app/globals.css`
-- Always use `yarn`. `yarn dev` serves on http://localhost:3040. Type-check with `yarn tsc --noEmit`.
+- Always use `yarn`. `yarn dev` serves on http://localhost:3000. Type-check with `yarn tsc --noEmit`.
 
 ## Writing an article
 1. Research with web search; prefer primary sources (official statements, filings, papers), then reputable press.
