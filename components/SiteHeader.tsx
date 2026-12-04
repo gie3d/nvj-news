@@ -8,6 +8,9 @@ export const SiteHeader = () => (
         <i aria-hidden />
         {SITE.name}
       </Link>
+      <nav className="site-nav" aria-label="Site">
+        <Link href="/stats">Stats</Link>
+      </nav>
     </div>
   </header>
 )

@@ -1,5 +1,5 @@
 ---
-title: "RSA และ Elliptic Curve Cryptography: ทำงานยังไง และถ้าถูก break จะเกิดอะไรขึ้น"
+title: "RSA, ECC และ ECDSA: ทำงานยังไง และถ้าถูก break จะเกิดอะไรขึ้น"
 excerpt: "อธิบาย RSA, ECC, ECDSA, RSA-2048 และความเกี่ยวข้องกับปัญหา P vs NP พร้อมตัวอย่างคำนวณ RSA และ ECDSA ด้วยมือ ระบบไหนใช้อยู่บ้าง และผลกระทบถ้าวันหนึ่งมันไม่ปลอดภัย"
 date: "2026-12-04"
 maturity: "budding"
