@@ -10,7 +10,7 @@ author: "ai"
 
 เกือบทุกครั้งที่เราเปิดเว็บ HTTPS, login เข้า server ด้วย SSH หรืออัปเดตแอป จะมี public-key cryptography ทำงานอยู่เบื้องหลัง และส่วนใหญ่ใช้ RSA หรือ Elliptic Curve Cryptography (ECC) ทั้งสองตัวนี้คือสิ่งที่ quantum computer จะ break ได้ และเป็นเหตุผลที่ทั่วโลกกำลังเร่งย้ายไป [Post-Quantum Cryptography](/2026-12-04-post-quantum-joint-statement) บทความนี้อธิบายว่ามันทำงานยังไง ลองคำนวณ RSA ด้วยมือ แล้วดูว่าถ้ามันไม่ปลอดภัยแล้วจะกระทบอะไรบ้าง
 
-## 1. Fact: RSA และ ECC คืออะไร
+## 1. Fact: RSA, ECC และ ECDSA คืออะไร
 
 ### Public-key cryptography (พื้นฐานก่อน)
 
@@ -34,86 +34,13 @@ RSA ตั้งชื่อตามผู้คิดค้นสามคน 
 
 `n` เป็นส่วนหนึ่งของ public key ส่วน `p` กับ `q` ใช้สร้าง private key ใครแยกตัวประกอบ `n` ได้ ก็คำนวณ private key ได้ทันที ตัว paper เองเขียนไว้ว่าความปลอดภัย "rests in part on the difficulty of factoring the published divisor, n"
 
-### ECC คืออะไร
-
-**Elliptic Curve Cryptography** ถูกเสนอแยกกันโดย Neal Koblitz และ Victor Miller ในปี 1985 ([Koblitz, *Elliptic curve cryptosystems*, Mathematics of Computation 1987](https://doi.org/10.2307/2007884)) และเริ่มถูกใช้แพร่หลายราวปี 2004-2005
-
-ECC ใช้จุดบนเส้นโค้งรูป `y² = x³ + ax + b` ที่นิยามบน finite field (คิดเลขแบบ mod จำนวนเฉพาะ) จุดบนโค้งพวกนี้ "บวก" กันได้ด้วยกฎทางเรขาคณิต ปัญหาที่ใช้คือ **Elliptic Curve Discrete Logarithm Problem (ECDLP)**:
-
-- มีจุดตั้งต้น `G` กับตัวเลขลับ `k` คำนวณ `Q = k × G` (บวก G ซ้ำ k ครั้ง ซึ่งมีวิธีลัดทำให้เร็ว) ง่าย
-- แต่ถ้าให้ `G` กับ `Q` มา แล้วให้หา `k` ยากมาก
-
-`k` คือ private key ส่วน `Q` คือ public key
-
-**หน้าตาของ curve** ถ้าวาดบนจำนวนจริง (real numbers) จะได้รูปแบบนี้ ค่า `a` กับ `b` ต่างกัน รูปก็ต่างกัน และกราฟสมมาตรรอบแกน x เสมอ เพราะถ้า `(x, y)` อยู่บนโค้ง `(x, −y)` ก็อยู่ด้วย
-
-:::graph x=-2..2.5 y=-2.5..2.5 caption="y² = x³ + ax + b สองแบบ: a = −1, b = 1 ได้เส้นเดียว ส่วน a = −1, b = 0 แยกเป็นสองส่วน"
-y^2 = x^3 - x + 1 | (a = −1, b = 1)
-y^2 = x^3 - x | (a = −1, b = 0) | orange
-:::
-
-**การ "บวก" จุด** ทำแบบนี้: ลากเส้นตรงผ่านจุด P กับ Q เส้นจะไปตัด curve อีกจุดหนึ่ง (R′) แล้วสะท้อนจุดนั้นข้ามแกน x ได้ผลลัพธ์ P + Q
-
-ตัวอย่างบน `y² = x³ − x + 1` ให้ P = (−1, 1) และ Q = (0, 1) เส้นที่ผ่านทั้งสองจุดคือ `y = 1` แทนค่าลงใน curve ได้ `x³ − x + 1 = 1` หรือ `x(x − 1)(x + 1) = 0` คือ x = −1, 0, 1 จุดที่สามจึงเป็น R′ = (1, 1) สะท้อนแล้วได้ **P + Q = (1, −1)** (ตรวจ: 1³ − 1 + 1 = 1 = (−1)² ✓)
-
-:::graph x=-2..2.5 y=-2.5..2.5 caption="P + Q บน y² = x³ − x + 1: เส้นผ่าน P, Q ตัด curve ที่ R′ แล้วสะท้อนข้ามแกน x"
-y^2 = x^3 - x + 1 | curve
-y = 1 | เส้นผ่าน P และ Q | dashed gray
-segment 1, 1 -> 1, -1 | สะท้อนข้ามแกน x | dashed orange
-point -1, 1 | P
-point 0, 1 | Q
-point 1, 1 | R′ | gray
-point 1, -1 | P + Q | orange
-:::
-
-`k × G` ก็คือการบวก G เข้ากับตัวเองซ้ำๆ ด้วยกฎนี้
-
-**ของจริงไม่ได้ใช้จำนวนจริง** แต่คิดแบบ mod จำนวนเฉพาะ p ทำให้ "curve" กลายเป็นจุดกระจัดกระจาย ตัวอย่างข้างล่างคือ `y² = x³ + 2x + 2 (mod 17)` มี 18 จุด (บวก "จุดที่อนันต์" อีกหนึ่งจุด รวมเป็น 19) กฎการบวกยังเหมือนเดิมทุกอย่าง แต่ดูจากรูปแล้วเดาไม่ได้เลยว่า `k × G` จะไปตกที่ไหน นี่คือเหตุผลที่หา `k` ย้อนกลับได้ยาก ของจริงใช้ p ขนาดราว 2²⁵⁶
-
-:::graph x=-1..17 y=-1..17 caption="y² = x³ + 2x + 2 (mod 17): จุดทั้งหมดที่เป็นคำตอบ"
-point 0, 6 | | orange
-point 0, 11 | | orange
-point 3, 1 | | orange
-point 3, 16 | | orange
-point 5, 1 | | orange
-point 5, 16 | | orange
-point 6, 3 | | orange
-point 6, 14 | | orange
-point 7, 6 | | orange
-point 7, 11 | | orange
-point 9, 1 | | orange
-point 9, 16 | | orange
-point 10, 6 | | orange
-point 10, 11 | | orange
-point 13, 7 | | orange
-point 13, 10 | | orange
-point 16, 4 | | orange
-point 16, 13 | | orange
-:::
-
-**ข้อได้เปรียบหลักของ ECC คือ key เล็กกว่ามาก** ที่ระดับความปลอดภัยเท่ากัน ตามตารางเทียบของ [NIST SP 800-57 Part 1 Rev. 5](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf):
-
-- RSA-2048 ≈ ECC 224-255 bit ≈ ความปลอดภัย **112 bit**
-- RSA-3072 ≈ ECC 256-383 bit ≈ ความปลอดภัย **128 bit**
-
-key เล็กแปลว่าคำนวณเร็วขึ้น ใช้ bandwidth น้อยลง เหมาะกับมือถือและอุปกรณ์เล็กๆ ตัวอย่าง curve ที่เจอบ่อย:
-
-- **P-256** (secp256r1): มาตรฐาน NIST ใช้มากใน TLS certificate
-- **Curve25519**: ใช้ใน X25519 (แลก key) และ Ed25519 (ลายเซ็น) เช่นใน SSH และ Signal
-- **secp256k1**: ใช้ใน Bitcoin และ Ethereum
-
 ### RSA-2048 คืออะไร
 
 ตัวเลข 2048 คือขนาดของ `n` (modulus) เป็นบิต แปลว่า `n` มีประมาณ **617 หลักในเลขฐานสิบ** และ `p`, `q` แต่ละตัวยาวราว 1024 bit
 
 - RSA-2048 เป็นขนาดขั้นต่ำที่ใช้กันทั่วไปในปัจจุบัน ให้ความปลอดภัยราว 112 bit ตาม NIST
 - สถิติแยกตัวประกอบ RSA ด้วยคอมพิวเตอร์ธรรมดาที่ใหญ่ที่สุดคือ **RSA-250 (829 bit)** ทำสำเร็จเมื่อ 28 ก.พ. 2020 โดยทีม Boudot, Gaudry, Guillevic, Heninger, Thomé และ Zimmermann ใช้ CPU รวมราว 2,700 core-years ([records ของ Zimmermann](https://members.loria.fr/PZimmermann/records/factor.html), [Schneier](https://www.schneier.com/blog/archives/2020/04/rsa-250_factore.html)) ซึ่งยังห่างจาก 2048 bit มาก และความยากโตแบบก้าวกระโดดเมื่อ bit เพิ่ม
-- ภัยจริงของ RSA-2048 จึงไม่ใช่คอมพิวเตอร์ธรรมดา แต่เป็น **quantum computer** ที่รัน Shor's algorithm (1994) ซึ่งแก้ได้ทั้ง factorization และ discrete log (รวมถึง ECDLP)
-- ปี 2019 Gidney และ Ekerå ประเมินว่าต้องใช้ราว 20 ล้าน physical qubits ถึงจะ break RSA-2048 ได้ เดือนพฤษภาคม 2025 Craig Gidney (Google Quantum AI) ลดตัวเลขเหลือ **ไม่ถึง 1 ล้าน noisy qubits ใช้เวลาไม่ถึงหนึ่งสัปดาห์** ([arXiv:2505.15917](https://arxiv.org/abs/2505.15917)) ทั้งนี้เป็นการประเมินบนสมมติฐาน hardware (เช่น gate error 0.1%) และยังเป็น preprint
-- ECC 256 bit ใช้ทรัพยากรน้อยกว่า RSA-2048 อีก เดือนมีนาคม 2026 Google Quantum AI ประเมินว่า break ECDLP 256 bit บน secp256k1 ได้ด้วยราว 1,200-1,450 logical qubits ([ePrint 2026/625](https://eprint.iacr.org/2026/625), [Google Research blog](https://research.google/blog/safeguarding-cryptocurrency-by-disclosing-quantum-vulnerabilities-responsibly/)) สื่อหลายแห่งรายงานว่าเทียบเท่า physical qubits ไม่ถึง 500,000 ตัว (ตัวเลขนี้มาจากรายงานข่าว ยังไม่ได้ตรวจกับตัว paper)
-- เครื่อง quantum ที่มีอยู่ตอนนี้ยังห่างจากตัวเลขเหล่านี้มาก [postquantum.com](https://postquantum.com/security-pqc/algorithm-quantum-ecc/) ระบุว่าเครื่องที่ใหญ่ที่สุดทำงานกับ logical qubits ได้ระดับหลักสิบเท่านั้น
-
-> ข้อสังเกต: ตัวเลขประเมินจากต่างทีมใช้สมมติฐานต่างกัน (logical vs physical qubits, ชนิด hardware, เน้นลด qubit หรือลดเวลา) จึงเทียบกันตรงๆ ไม่ได้ แต่แนวโน้มชัดเจนว่าตัวเลขลดลงเรื่อยๆ
+- ภัยจริงของ RSA-2048 จึงไม่ใช่คอมพิวเตอร์ธรรมดา แต่เป็น **quantum computer** ที่รัน Shor's algorithm (1994) ซึ่งแก้ได้ทั้ง factorization และ discrete log (รวมถึง ECDLP) ดูตัวเลขประเมินในหัวข้อ [quantum computer ต้องใหญ่แค่ไหน](#quantum-computer)
 
 ### Demo: คำนวณ RSA ด้วยมือ
 
@@ -239,6 +166,74 @@ verify:       s^e mod n = 588^17  mod 3233 = 65  ✓ (ตรงกับข้�
 
 > หมายเหตุ: นี่คือ "textbook RSA" เพื่อการเรียนรู้เท่านั้น ของจริงต้องมี padding (เช่น OAEP สำหรับเข้ารหัส, PSS สำหรับลายเซ็น) ถ้าไม่มี padding จะโจมตีได้หลายแบบ อย่าเขียน RSA เอง ให้ใช้ library มาตรฐาน
 
+### ECC คืออะไร
+
+**Elliptic Curve Cryptography** ถูกเสนอแยกกันโดย Neal Koblitz และ Victor Miller ในปี 1985 ([Koblitz, *Elliptic curve cryptosystems*, Mathematics of Computation 1987](https://doi.org/10.2307/2007884)) และเริ่มถูกใช้แพร่หลายราวปี 2004-2005
+
+ECC ใช้จุดบนเส้นโค้งรูป `y² = x³ + ax + b` ที่นิยามบน finite field (คิดเลขแบบ mod จำนวนเฉพาะ) จุดบนโค้งพวกนี้ "บวก" กันได้ด้วยกฎทางเรขาคณิต ปัญหาที่ใช้คือ **Elliptic Curve Discrete Logarithm Problem (ECDLP)**:
+
+- มีจุดตั้งต้น `G` กับตัวเลขลับ `k` คำนวณ `Q = k × G` (บวก G ซ้ำ k ครั้ง ซึ่งมีวิธีลัดทำให้เร็ว) ง่าย
+- แต่ถ้าให้ `G` กับ `Q` มา แล้วให้หา `k` ยากมาก
+
+`k` คือ private key ส่วน `Q` คือ public key
+
+**หน้าตาของ curve** ถ้าวาดบนจำนวนจริง (real numbers) จะได้รูปแบบนี้ ค่า `a` กับ `b` ต่างกัน รูปก็ต่างกัน และกราฟสมมาตรรอบแกน x เสมอ เพราะถ้า `(x, y)` อยู่บนโค้ง `(x, −y)` ก็อยู่ด้วย
+
+:::graph x=-2..2.5 y=-2.5..2.5 caption="y² = x³ + ax + b สองแบบ: a = −1, b = 1 ได้เส้นเดียว ส่วน a = −1, b = 0 แยกเป็นสองส่วน"
+y^2 = x^3 - x + 1 | (a = −1, b = 1)
+y^2 = x^3 - x | (a = −1, b = 0) | orange
+:::
+
+**การ "บวก" จุด** ทำแบบนี้: ลากเส้นตรงผ่านจุด P กับ Q เส้นจะไปตัด curve อีกจุดหนึ่ง (R′) แล้วสะท้อนจุดนั้นข้ามแกน x ได้ผลลัพธ์ P + Q
+
+ตัวอย่างบน `y² = x³ − x + 1` ให้ P = (−1, 1) และ Q = (0, 1) เส้นที่ผ่านทั้งสองจุดคือ `y = 1` แทนค่าลงใน curve ได้ `x³ − x + 1 = 1` หรือ `x(x − 1)(x + 1) = 0` คือ x = −1, 0, 1 จุดที่สามจึงเป็น R′ = (1, 1) สะท้อนแล้วได้ **P + Q = (1, −1)** (ตรวจ: 1³ − 1 + 1 = 1 = (−1)² ✓)
+
+:::graph x=-2..2.5 y=-2.5..2.5 caption="P + Q บน y² = x³ − x + 1: เส้นผ่าน P, Q ตัด curve ที่ R′ แล้วสะท้อนข้ามแกน x"
+y^2 = x^3 - x + 1 | curve
+y = 1 | เส้นผ่าน P และ Q | dashed gray
+segment 1, 1 -> 1, -1 | สะท้อนข้ามแกน x | dashed orange
+point -1, 1 | P
+point 0, 1 | Q
+point 1, 1 | R′ | gray
+point 1, -1 | P + Q | orange
+:::
+
+`k × G` ก็คือการบวก G เข้ากับตัวเองซ้ำๆ ด้วยกฎนี้
+
+**ของจริงไม่ได้ใช้จำนวนจริง** แต่คิดแบบ mod จำนวนเฉพาะ p ทำให้ "curve" กลายเป็นจุดกระจัดกระจาย ตัวอย่างข้างล่างคือ `y² = x³ + 2x + 2 (mod 17)` มี 18 จุด (บวก "จุดที่อนันต์" อีกหนึ่งจุด รวมเป็น 19) กฎการบวกยังเหมือนเดิมทุกอย่าง แต่ดูจากรูปแล้วเดาไม่ได้เลยว่า `k × G` จะไปตกที่ไหน นี่คือเหตุผลที่หา `k` ย้อนกลับได้ยาก ของจริงใช้ p ขนาดราว 2²⁵⁶
+
+:::graph x=-1..17 y=-1..17 caption="y² = x³ + 2x + 2 (mod 17): จุดทั้งหมดที่เป็นคำตอบ"
+point 0, 6 | | orange
+point 0, 11 | | orange
+point 3, 1 | | orange
+point 3, 16 | | orange
+point 5, 1 | | orange
+point 5, 16 | | orange
+point 6, 3 | | orange
+point 6, 14 | | orange
+point 7, 6 | | orange
+point 7, 11 | | orange
+point 9, 1 | | orange
+point 9, 16 | | orange
+point 10, 6 | | orange
+point 10, 11 | | orange
+point 13, 7 | | orange
+point 13, 10 | | orange
+point 16, 4 | | orange
+point 16, 13 | | orange
+:::
+
+**ข้อได้เปรียบหลักของ ECC คือ key เล็กกว่ามาก** ที่ระดับความปลอดภัยเท่ากัน ตามตารางเทียบของ [NIST SP 800-57 Part 1 Rev. 5](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf):
+
+- RSA-2048 ≈ ECC 224-255 bit ≈ ความปลอดภัย **112 bit**
+- RSA-3072 ≈ ECC 256-383 bit ≈ ความปลอดภัย **128 bit**
+
+key เล็กแปลว่าคำนวณเร็วขึ้น ใช้ bandwidth น้อยลง เหมาะกับมือถือและอุปกรณ์เล็กๆ ตัวอย่าง curve ที่เจอบ่อย:
+
+- **P-256** (secp256r1): มาตรฐาน NIST ใช้มากใน TLS certificate
+- **Curve25519**: ใช้ใน X25519 (แลก key) และ Ed25519 (ลายเซ็น) เช่นใน SSH และ Signal
+- **secp256k1**: ใช้ใน Bitcoin และ Ethereum
+
 ### ECDSA คืออะไร และเกี่ยวกับ RSA / ECC ยังไง
 
 **ECDSA (Elliptic Curve Digital Signature Algorithm)** คือ algorithm สำหรับ **เซ็นลายเซ็นดิจิทัล** ที่สร้างบน ECC ไม่ใช่ระบบ crypto ใหม่แยกจาก ECC แต่เป็น "วิธีใช้งาน" ECC แบบหนึ่ง
@@ -253,7 +248,7 @@ verify:       s^e mod n = 588^17  mod 3233 = 65  ✓ (ตรงกับข้�
 
 **เทียบกับ RSA ที่ความปลอดภัยใกล้กัน** ลายเซ็น ECDSA บน P-256 มีขนาด 64 byte (ค่า r กับ s ตัวละ 32 byte) ส่วนลายเซ็น RSA-2048 มีขนาด 256 byte (เท่ากับขนาด n) และ public key ก็เล็กกว่ามากเช่นกัน นี่คือเหตุผลที่เว็บและ blockchain นิยม ECDSA
 
-**ความปลอดภัย** ECDSA ปลอดภัยเท่ากับ ECDLP ของ curve ที่ใช้ แปลว่า quantum computer ที่ break ECC ได้ก็ break ECDSA ได้ด้วย (ตัวเลขประเมินของ Google ข้างบนเรื่อง secp256k1 คือการโจมตีลายเซ็น ECDSA ของ Bitcoin นั่นเอง)
+**ความปลอดภัย** ECDSA ปลอดภัยเท่ากับ ECDLP ของ curve ที่ใช้ แปลว่า quantum computer ที่ break ECC ได้ก็ break ECDSA ได้ด้วย (ตัวเลขประเมินของ Google เรื่อง secp256k1 ในหัวข้อ Effect คือการโจมตีลายเซ็น ECDSA ของ Bitcoin นั่นเอง)
 
 ### Demo: ECDSA บน curve เล็กๆ
 
@@ -377,6 +372,14 @@ d = (s1 × k − z1) / r      mod n = (2 × 3 − 12) / 10   mod 19
 - **SSH / VPN**: login เข้า server หรือเครือข่ายองค์กรได้โดยปลอมเป็น user หรือ server
 - **Cryptocurrency**: ใครที่ public key ถูกเปิดเผยบน blockchain แล้ว (เช่น address ที่เคยใช้จ่ายเงินออก) อาจถูกคำนวณ private key และโอนเหรียญออกได้ การย้ายไปใช้ลายเซ็นแบบ post-quantum ต้องอาศัยความเห็นพ้องทั้ง community จึงช้ากว่าระบบทั่วไป
 - **บัตรและอุปกรณ์ที่อัปเดตไม่ได้**: smart card, บัตรประชาชน, ชิปใน IoT ที่ key ฝังอยู่ใน hardware ต้องเปลี่ยนตัวอุปกรณ์
+
+### quantum computer ต้องใหญ่แค่ไหน
+
+- ปี 2019 Gidney และ Ekerå ประเมินว่าต้องใช้ราว 20 ล้าน physical qubits ถึงจะ break RSA-2048 ได้ เดือนพฤษภาคม 2025 Craig Gidney (Google Quantum AI) ลดตัวเลขเหลือ **ไม่ถึง 1 ล้าน noisy qubits ใช้เวลาไม่ถึงหนึ่งสัปดาห์** ([arXiv:2505.15917](https://arxiv.org/abs/2505.15917)) ทั้งนี้เป็นการประเมินบนสมมติฐาน hardware (เช่น gate error 0.1%) และยังเป็น preprint
+- ECC 256 bit ใช้ทรัพยากรน้อยกว่า RSA-2048 อีก เดือนมีนาคม 2026 Google Quantum AI ประเมินว่า break ECDLP 256 bit บน secp256k1 ได้ด้วยราว 1,200-1,450 logical qubits ([ePrint 2026/625](https://eprint.iacr.org/2026/625), [Google Research blog](https://research.google/blog/safeguarding-cryptocurrency-by-disclosing-quantum-vulnerabilities-responsibly/)) สื่อหลายแห่งรายงานว่าเทียบเท่า physical qubits ไม่ถึง 500,000 ตัว (ตัวเลขนี้มาจากรายงานข่าว ยังไม่ได้ตรวจกับตัว paper)
+- เครื่อง quantum ที่มีอยู่ตอนนี้ยังห่างจากตัวเลขเหล่านี้มาก [postquantum.com](https://postquantum.com/security-pqc/algorithm-quantum-ecc/) ระบุว่าเครื่องที่ใหญ่ที่สุดทำงานกับ logical qubits ได้ระดับหลักสิบเท่านั้น
+
+> ข้อสังเกต: ตัวเลขประเมินจากต่างทีมใช้สมมติฐานต่างกัน (logical vs physical qubits, ชนิด hardware, เน้นลด qubit หรือลดเวลา) จึงเทียบกันตรงๆ ไม่ได้ แต่แนวโน้มชัดเจนว่าตัวเลขลดลงเรื่อยๆ
 
 ### แล้วปัญหา P = NP เกี่ยวไหม?
 
