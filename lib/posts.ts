@@ -21,6 +21,9 @@ function parseFrontmatter(raw: string): { meta: Record<string, string>; body: st
   return { meta, body: raw.slice(match[0].length).trim() }
 }
 
+/** Tags are lowercase with hyphens instead of spaces: "Big Tech" → "big-tech". */
+const normalizeTag = (t: string) => t.toLowerCase().trim().replace(/\s+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
+
 /** `tags: ["a", "b"]` or `tags: a, b` */
 function parseList(value: string | undefined): string[] {
   if (!value) return []
@@ -40,7 +43,7 @@ function toPost(slug: string, raw: string): Post {
     date: meta.date ?? '2024-01-01',
     maturity: (meta.maturity ?? 'seedling') as Post['maturity'],
     topic: meta.topic ?? 'Misc',
-    tags: parseList(meta.tags),
+    tags: [...new Set(parseList(meta.tags).map(normalizeTag).filter(Boolean))],
     aiWritten: meta.author === 'ai',
     minutes: readingMinutes(body),
     body,

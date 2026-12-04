@@ -1,4 +1,5 @@
 import { highlight } from 'sugar-high'
+import { parseAttrs, renderGraph } from './graph'
 
 export interface Heading {
   id: string
@@ -74,6 +75,15 @@ export function renderMarkdown(src: string): string {
       out.push(
         `<div class="code-block"><button class="copy-btn" data-code="${encoded}">copy</button><pre><code>${highlighted}</code></pre></div>`
       )
+      continue
+    }
+    const graphStart = line.match(/^:::graph\b(.*)$/)
+    if (graphStart) {
+      i++
+      const body: string[] = []
+      while (i < lines.length && !/^:::\s*$/.test(lines[i]) && !/^#{1,4}\s/.test(lines[i])) body.push(lines[i++])
+      if (i < lines.length && /^:::\s*$/.test(lines[i])) i++
+      out.push(renderGraph(parseAttrs(graphStart[1]), body))
       continue
     }
     const galleryStart = line.match(/^:::gallery(?:\s+size=(\w+))?\s*$/)

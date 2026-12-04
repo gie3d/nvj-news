@@ -18,7 +18,7 @@ excerpt: ""        # one-sentence dek shown under the headline
 date: "YYYY-MM-DD"
 maturity: "seedling"   # seedling=Developing, budding=Updated, evergreen=Final, link=Brief
 topic: "Tech"          # the article's category; free-form; listed in the homepage sidebar, page at /topic/<slug>
-tags: ["Security", "AI"]  # optional; listed in the homepage sidebar as filters
+tags: ["security", "ai"]  # optional, lowercase, hyphens not spaces (enforced in lib/posts.ts)
 author: "ai"           # shows the AI-compiled tag and disclosure
 ---
 ```
@@ -30,8 +30,23 @@ author: "ai"           # shows the AI-compiled tag and disclosure
 6. Never invent quotes, figures or links. Mark speculation as such and note conflicting reports.
 7. When a story develops, edit the post and bump `maturity` to `budding`; use `evergreen` once it's settled.
 
-Markdown supported by `lib/markdown.ts`: headings, lists, blockquotes, links, images, code, `---`, `:::gallery`.
-No tables.
+Markdown supported by `lib/markdown.ts`: headings, lists, blockquotes, links, images, code, `---`, `:::gallery`,
+`:::graph`. No tables.
+
+`:::graph` draws a static SVG at build time (`lib/graph.ts`). One item per line; after `|` an optional label and style
+words (`dashed`, `blue` `orange` `green` `purple` `gray`). Any equation in x and y works (`y^2 = x^3 - x + 1`, `y = sin(x)`).
+Check every point and value you plot.
+
+```
+:::graph x=-2..2.5 y=-2.5..2.5 caption="..."
+y^2 = x^3 - x + 1 | label
+y = 1 | label | dashed gray
+point -1, 1 | P
+segment 1, 1 -> 1, -1 | label | dashed orange
+:::
+```
 
 ## Deployment
-Not set up yet. Do not push or deploy without the user asking.
+Deployed on Vercel (Next.js preset, `yarn build`); the GitHub remote is `origin`. All pages are static, built from
+`content/posts` at build time, so a new or edited article only goes live after a new deploy.
+Do not push or deploy without the user asking.

@@ -10,6 +10,9 @@ interface Props {
   params: Promise<{ slug: string }>
 }
 
+// Every page is prebuilt from content/posts; unknown paths 404 instead of running on the server.
+export const dynamicParams = false
+
 export const generateStaticParams = () => readAllPosts().map((p) => ({ slug: p.slug }))
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -45,6 +48,15 @@ const ArticlePage = async ({ params }: Props) => {
           <h1>{post.title}</h1>
           {post.excerpt && <p className="dek">{post.excerpt}</p>}
           <PostMeta post={post} longDate />
+          {post.tags.length > 0 && (
+            <ul className="post-tags" aria-label="Tags">
+              {post.tags.map((t) => (
+                <li key={t}>
+                  <Link href={`/?tag=${encodeURIComponent(t)}`} className="chip">#{t}</Link>
+                </li>
+              ))}
+            </ul>
+          )}
           {post.aiWritten && (
             <p className="disclosure">
               This article was researched and summarised by AI from the sources it links to. Quotes and figures should be

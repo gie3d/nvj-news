@@ -8,6 +8,9 @@ interface Props {
   params: Promise<{ topic: string }>
 }
 
+// Every page is prebuilt from content/posts; unknown paths 404 instead of running on the server.
+export const dynamicParams = false
+
 export const generateStaticParams = () => readTopics().map((t) => ({ topic: t.slug }))
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

@@ -4,7 +4,7 @@ excerpt: "อธิบาย RSA, ECC และ RSA-2048 พร้อมตั�
 date: "2026-12-04"
 maturity: "seedling"
 topic: "Tech"
-tags: ["Cryptography", "Security", "Post-Quantum", "RSA", "ECC"]
+tags: ["cryptography", "security", "post-quantum", "rsa", "ecc"]
 author: "ai"
 ---
 
@@ -44,6 +44,52 @@ ECC ใช้จุดบนเส้นโค้งรูป `y² = x³ + ax + 
 - แต่ถ้าให้ `G` กับ `Q` มา แล้วให้หา `k` ยากมาก
 
 `k` คือ private key ส่วน `Q` คือ public key
+
+**หน้าตาของ curve** ถ้าวาดบนจำนวนจริง (real numbers) จะได้รูปแบบนี้ ค่า `a` กับ `b` ต่างกัน รูปก็ต่างกัน และกราฟสมมาตรรอบแกน x เสมอ เพราะถ้า `(x, y)` อยู่บนโค้ง `(x, −y)` ก็อยู่ด้วย
+
+:::graph x=-2..2.5 y=-2.5..2.5 caption="y² = x³ + ax + b สองแบบ: a = −1, b = 1 ได้เส้นเดียว ส่วน a = −1, b = 0 แยกเป็นสองส่วน"
+y^2 = x^3 - x + 1 | (a = −1, b = 1)
+y^2 = x^3 - x | (a = −1, b = 0) | orange
+:::
+
+**การ "บวก" จุด** ทำแบบนี้: ลากเส้นตรงผ่านจุด P กับ Q เส้นจะไปตัด curve อีกจุดหนึ่ง (R′) แล้วสะท้อนจุดนั้นข้ามแกน x ได้ผลลัพธ์ P + Q
+
+ตัวอย่างบน `y² = x³ − x + 1` ให้ P = (−1, 1) และ Q = (0, 1) เส้นที่ผ่านทั้งสองจุดคือ `y = 1` แทนค่าลงใน curve ได้ `x³ − x + 1 = 1` หรือ `x(x − 1)(x + 1) = 0` คือ x = −1, 0, 1 จุดที่สามจึงเป็น R′ = (1, 1) สะท้อนแล้วได้ **P + Q = (1, −1)** (ตรวจ: 1³ − 1 + 1 = 1 = (−1)² ✓)
+
+:::graph x=-2..2.5 y=-2.5..2.5 caption="P + Q บน y² = x³ − x + 1: เส้นผ่าน P, Q ตัด curve ที่ R′ แล้วสะท้อนข้ามแกน x"
+y^2 = x^3 - x + 1 | curve
+y = 1 | เส้นผ่าน P และ Q | dashed gray
+segment 1, 1 -> 1, -1 | สะท้อนข้ามแกน x | dashed orange
+point -1, 1 | P
+point 0, 1 | Q
+point 1, 1 | R′ | gray
+point 1, -1 | P + Q | orange
+:::
+
+`k × G` ก็คือการบวก G เข้ากับตัวเองซ้ำๆ ด้วยกฎนี้
+
+**ของจริงไม่ได้ใช้จำนวนจริง** แต่คิดแบบ mod จำนวนเฉพาะ p ทำให้ "curve" กลายเป็นจุดกระจัดกระจาย ตัวอย่างข้างล่างคือ `y² = x³ + 2x + 2 (mod 17)` มี 18 จุด (บวก "จุดที่อนันต์" อีกหนึ่งจุด รวมเป็น 19) กฎการบวกยังเหมือนเดิมทุกอย่าง แต่ดูจากรูปแล้วเดาไม่ได้เลยว่า `k × G` จะไปตกที่ไหน นี่คือเหตุผลที่หา `k` ย้อนกลับได้ยาก ของจริงใช้ p ขนาดราว 2²⁵⁶
+
+:::graph x=-1..17 y=-1..17 caption="y² = x³ + 2x + 2 (mod 17): จุดทั้งหมดที่เป็นคำตอบ"
+point 0, 6 | | orange
+point 0, 11 | | orange
+point 3, 1 | | orange
+point 3, 16 | | orange
+point 5, 1 | | orange
+point 5, 16 | | orange
+point 6, 3 | | orange
+point 6, 14 | | orange
+point 7, 6 | | orange
+point 7, 11 | | orange
+point 9, 1 | | orange
+point 9, 16 | | orange
+point 10, 6 | | orange
+point 10, 11 | | orange
+point 13, 7 | | orange
+point 13, 10 | | orange
+point 16, 4 | | orange
+point 16, 13 | | orange
+:::
 
 **ข้อได้เปรียบหลักของ ECC คือ key เล็กกว่ามาก** ที่ระดับความปลอดภัยเท่ากัน ตามตารางเทียบของ [NIST SP 800-57 Part 1 Rev. 5](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf):
 

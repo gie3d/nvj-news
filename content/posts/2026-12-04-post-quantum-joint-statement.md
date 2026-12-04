@@ -4,7 +4,7 @@ excerpt: "สรุป joint statement เรื่อง PQC: เกิดอ�
 date: "2026-12-04"
 maturity: "seedling"
 topic: "Tech"
-tags: ["Cryptography", "Security", "Post-Quantum", "Big Tech"]
+tags: ["cryptography", "security", "post-quantum", "big-tech"]
 author: "ai"
 ---
 
