@@ -134,7 +134,7 @@ n = p × q = 61 × 53 = 3233
 
 `n` จะอยู่ใน public key
 
-**ขั้นที่ 3: คำนวณ φ(n)** (Euler's totient คือจำนวนตัวเลขที่ไม่มีตัวประกอบร่วมกับ n)
+**ขั้นที่ 3: คำนวณ φ(n)** (Euler's totient คือจำนวนของเลข 1 ถึง n ที่ไม่มีตัวประกอบร่วมกับ n หรือ ห.ร.ม. กับ n เท่ากับ 1)
 
 ```
 φ(n) = (p − 1) × (q − 1) = 60 × 52 = 3120
@@ -149,6 +149,23 @@ n = p × q = 61 × 53 = 3233
 ```
 e = 17        (gcd(17, 3120) = 1)
 ```
+
+**"ไม่มีตัวประกอบร่วม" คือ ห.ร.ม. = 1** gcd ย่อมาจาก greatest common divisor ซึ่งก็คือ **ห.ร.ม. (หารร่วมมาก)** ที่เรียนกันตอนประถม คือเลขที่มากที่สุดที่หารทั้งสองจำนวนลงตัว ถ้า ห.ร.ม. = 1 แปลว่านอกจาก 1 แล้วไม่มีเลขไหนหารทั้งคู่ลงตัวเลย ภาษาคณิตศาสตร์เรียกว่าสองจำนวนนี้เป็น **จำนวนเฉพาะสัมพัทธ์ (coprime)**
+
+ลองแยกตัวประกอบดู:
+
+```
+3120 = 2 × 2 × 2 × 2 × 3 × 5 × 13
+  17 = 17                      (เป็นจำนวนเฉพาะ)
+
+ไม่มีตัวประกอบตัวไหนซ้ำกัน → ห.ร.ม.(17, 3120) = 1  ✓
+
+ถ้าเลือก e = 3:
+   3 = 3
+3120 มี 3 เป็นตัวประกอบ → ห.ร.ม.(3, 3120) = 3  ✗
+```
+
+ทำไมต้อง ห.ร.ม. = 1: ถ้า e กับ φ(n) มีตัวประกอบร่วมกัน จะหา d ในขั้นต่อไปไม่ได้เลย (ไม่มีเลข d ที่ทำให้ `e × d mod φ(n) = 1`) เท่ากับว่าถอดรหัสไม่ได้
 
 ของจริงนิยมใช้ `e = 65537`
 
@@ -171,6 +188,10 @@ e = 17        (gcd(17, 3120) = 1)
 ```
 
 ตรวจ: `17 × 2753 = 46801 = 15 × 3120 + 1` ✓
+
+วิธีหารต่อกันไปเรื่อยๆ ข้างบนคือ **ขั้นตอนวิธีของยุคลิด (Euclidean algorithm)** วิธีเดียวกับที่ใช้หา ห.ร.ม. ด้วยการหารต่อเนื่องตอนเด็ก (หารจนเศษเป็น 0 แล้วตัวหารสุดท้ายคือ ห.ร.ม.) ที่นี่ได้เศษสุดท้ายเป็น 1 ซึ่งยืนยันอีกทางว่า ห.ร.ม.(17, 3120) = 1 ส่วนคำว่า "Extended" คือการย้อนสมการกลับขึ้นไปเพื่อหา d
+
+> **แล้ว ค.ร.น. เกี่ยวไหม?** เกี่ยว แต่เป็นตัวเลือกเสริม ตัวอย่างนี้ใช้ φ(n) = (p − 1) × (q − 1) ตาม paper ต้นฉบับ แต่มาตรฐานอย่าง [NIST FIPS 186-4](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-4.pdf) (ภาคผนวก B.3.1) ใช้ **λ(n) = ค.ร.น.(p − 1, q − 1)** (Carmichael function) แทน ซึ่งเล็กกว่าแต่ใช้ได้เหมือนกัน กับตัวอย่างนี้ ค.ร.น.(60, 52) = 780 ได้ d = 413 แทน 2753 และถอดรหัส 2790 กลับเป็น 65 ได้เหมือนกัน (ตรวจด้วยการคำนวณแล้ว)
 
 ได้ key คู่:
 
@@ -272,6 +293,7 @@ verify:       s^e mod n = 588^17  mod 3233 = 65  ✓ (ตรงกับข้�
 **Primary sources**
 - [Rivest, Shamir, Adleman (1978): A Method for Obtaining Digital Signatures and Public-Key Cryptosystems (bibliographic record)](https://people.csail.mit.edu/rivest/pubs/RSA78.bib.txt)
 - [Koblitz (1987): Elliptic curve cryptosystems, Mathematics of Computation](https://doi.org/10.2307/2007884)
+- [NIST FIPS 186-4: Digital Signature Standard (RSA key generation, Appendix B.3.1)](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-4.pdf)
 - [NIST SP 800-57 Part 1 Rev. 5: Recommendation for Key Management](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf)
 - [NIST IR 8547: Transition to Post-Quantum Cryptography Standards (announcement)](https://csrc.nist.gov/News/2026/transition-to-pqc-standards-nist-ir-8547)
 - [NIST IR 8547 (PDF)](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf)
