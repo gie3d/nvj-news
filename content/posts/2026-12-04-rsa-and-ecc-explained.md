@@ -1,10 +1,10 @@
 ---
 title: "RSA และ Elliptic Curve Cryptography: ทำงานยังไง และถ้าถูก break จะเกิดอะไรขึ้น"
-excerpt: "อธิบาย RSA, ECC และ RSA-2048 พร้อมตัวอย่างคำนวณ RSA ด้วยมือ ระบบไหนใช้อยู่บ้าง และผลกระทบถ้าวันหนึ่งมันไม่ปลอดภัย"
+excerpt: "อธิบาย RSA, ECC, ECDSA, RSA-2048 และความเกี่ยวข้องกับปัญหา P vs NP พร้อมตัวอย่างคำนวณ RSA และ ECDSA ด้วยมือ ระบบไหนใช้อยู่บ้าง และผลกระทบถ้าวันหนึ่งมันไม่ปลอดภัย"
 date: "2026-12-04"
-maturity: "seedling"
+maturity: "budding"
 topic: "Tech"
-tags: ["cryptography", "security", "post-quantum", "rsa", "ecc"]
+tags: ["cryptography", "security", "post-quantum", "rsa", "ecc", "ecdsa"]
 author: "ai"
 ---
 
@@ -239,6 +239,110 @@ verify:       s^e mod n = 588^17  mod 3233 = 65  ✓ (ตรงกับข้�
 
 > หมายเหตุ: นี่คือ "textbook RSA" เพื่อการเรียนรู้เท่านั้น ของจริงต้องมี padding (เช่น OAEP สำหรับเข้ารหัส, PSS สำหรับลายเซ็น) ถ้าไม่มี padding จะโจมตีได้หลายแบบ อย่าเขียน RSA เอง ให้ใช้ library มาตรฐาน
 
+### ECDSA คืออะไร และเกี่ยวกับ RSA / ECC ยังไง
+
+**ECDSA (Elliptic Curve Digital Signature Algorithm)** คือ algorithm สำหรับ **เซ็นลายเซ็นดิจิทัล** ที่สร้างบน ECC ไม่ใช่ระบบ crypto ใหม่แยกจาก ECC แต่เป็น "วิธีใช้งาน" ECC แบบหนึ่ง
+
+- **ECC** คือคณิตศาสตร์พื้นฐาน (จุดบน curve + ปัญหา ECDLP) ตัวมันเองไม่ได้บอกว่าจะเอาไปทำอะไร
+- เอา ECC ไปใช้ **แลก key** เรียกว่า **ECDH / ECDHE** (เช่น X25519)
+- เอา ECC ไปใช้ **เซ็นลายเซ็น** เรียกว่า **ECDSA** (หรือ EdDSA เช่น Ed25519)
+
+ส่วน RSA ทำได้ทั้งสองอย่างด้วย key ชุดเดียว (เหมือนที่เห็นใน demo ข้างบน เซ็นคือ `m^d mod n`) ในงานด้านลายเซ็น **ECDSA จึงเป็นคู่แข่งโดยตรงของ RSA signature** เช่น certificate ของเว็บไซต์จะเป็นแบบ RSA หรือ ECDSA อย่างใดอย่างหนึ่ง
+
+**ที่มา** ECDSA ถูกเสนอโดย Scott Vanstone ในปี 1992 เพื่อตอบ NIST ที่เปิดรับความเห็นต่อร่าง Digital Signature Standard (DSS) ซึ่งตอนนั้นใช้ **DSA** (algorithm ลายเซ็นที่ทำงานบนเลข mod จำนวนเฉพาะธรรมดา) ECDSA คือ DSA ที่ย้ายมาทำงานบน elliptic curve จากนั้นถูกรับเป็นมาตรฐาน ANSI X9.62 (1999) และ FIPS 186-2 (2000) ([Johnson, Menezes, Vanstone: *The Elliptic Curve Digital Signature Algorithm (ECDSA)*](https://www.cs.miami.edu/~burt/learning/Csc609.142/ecdsa-cert.pdf)) มาตรฐานปัจจุบันคือ [NIST FIPS 186-5](https://csrc.nist.gov/pubs/fips/186-5/final) (3 ก.พ. 2023) ซึ่งกำหนดลายเซ็นไว้สามแบบ: **RSA, ECDSA และ EdDSA** และเหลือ DSA ไว้แค่ตรวจลายเซ็นเก่าเท่านั้น
+
+**เทียบกับ RSA ที่ความปลอดภัยใกล้กัน** ลายเซ็น ECDSA บน P-256 มีขนาด 64 byte (ค่า r กับ s ตัวละ 32 byte) ส่วนลายเซ็น RSA-2048 มีขนาด 256 byte (เท่ากับขนาด n) และ public key ก็เล็กกว่ามากเช่นกัน นี่คือเหตุผลที่เว็บและ blockchain นิยม ECDSA
+
+**ความปลอดภัย** ECDSA ปลอดภัยเท่ากับ ECDLP ของ curve ที่ใช้ แปลว่า quantum computer ที่ break ECC ได้ก็ break ECDSA ได้ด้วย (ตัวเลขประเมินของ Google ข้างบนเรื่อง secp256k1 คือการโจมตีลายเซ็น ECDSA ของ Bitcoin นั่นเอง)
+
+### Demo: ECDSA บน curve เล็กๆ
+
+ใช้ curve ตัวอย่างเดียวกับข้างบน `y² = x³ + 2x + 2 (mod 17)` (ทุกตัวเลขข้างล่างตรวจด้วยการคำนวณแล้ว)
+
+**ค่าที่ตกลงกันไว้ล่วงหน้า (public)**
+
+```
+จุดตั้งต้น   G = (5, 1)
+ลำดับของ G   n = 19       (บวก G ซ้ำ 19 ครั้งจะวนกลับไป "จุดที่อนันต์")
+```
+
+ค่า `n` สำคัญมาก ตัวเลขทุกตัวในลายเซ็นจะคิดแบบ **mod 19** (ไม่ใช่ mod 17 ซึ่งเป็นของพิกัดจุด)
+
+**ขั้นที่ 1: สร้าง key**
+
+```
+private key  d = 7
+public key   Q = 7 × G = (0, 6)
+```
+
+**ขั้นที่ 2: เซ็นข้อความ** ข้อความจริงจะถูก hash (เช่น SHA-256) แล้วแปลงเป็นตัวเลข สมมติได้ `z = 12`
+
+เลือกเลขสุ่มลับ **k** (เรียกว่า nonce) ใช้ครั้งเดียวทิ้ง สมมติ `k = 3`
+
+```
+R = k × G = 3 × G = (10, 6)
+r = x ของ R mod n = 10 mod 19 = 10
+
+s = k⁻¹ × (z + r × d)  mod n
+  = 3⁻¹ × (12 + 10 × 7) mod 19
+  = 13 × 82            mod 19      (3⁻¹ mod 19 = 13 เพราะ 3 × 13 = 39 = 2 × 19 + 1)
+  = 13 × 6             mod 19      (82 mod 19 = 6)
+  = 78 mod 19 = 2
+```
+
+ลายเซ็นคือคู่ตัวเลข **(r, s) = (10, 2)**
+
+**ขั้นที่ 3: ตรวจลายเซ็น** ผู้ตรวจรู้แค่ `G`, `n`, `Q`, ข้อความ (จึงคำนวณ z ได้) และ `(r, s)`
+
+```
+w  = s⁻¹ mod n   = 2⁻¹ mod 19 = 10
+u1 = z × w mod n = 12 × 10 mod 19 = 6
+u2 = r × w mod n = 10 × 10 mod 19 = 5
+
+X = u1 × G + u2 × Q = 6G + 5 × (7G) = 41G = 3G = (10, 6)   (41 mod 19 = 3)
+
+x ของ X = 10 = r  ✓  ลายเซ็นถูกต้อง
+```
+
+ผู้ตรวจไม่ต้องรู้ `d` หรือ `k` เลย แต่ได้จุด `R` เดิมกลับมา เพราะ `u1 + u2 × d = k (mod n)` พอดี ถ้าใครแก้ข้อความ (z เปลี่ยน) หรือไม่มี d จริง จะได้จุดอื่นที่ x ไม่ตรงกับ r
+
+:::graph x=-1..17 y=-1..17 caption="จุดที่ใช้ใน demo: G, public key Q = 7G และ R = 3G บน y² = x³ + 2x + 2 (mod 17)"
+point 0, 11 | | gray
+point 3, 1 | | gray
+point 3, 16 | | gray
+point 5, 16 | | gray
+point 6, 3 | | gray
+point 6, 14 | | gray
+point 7, 6 | | gray
+point 7, 11 | | gray
+point 9, 1 | | gray
+point 9, 16 | | gray
+point 10, 11 | | gray
+point 13, 7 | | gray
+point 13, 10 | | gray
+point 16, 4 | | gray
+point 16, 13 | | gray
+point 5, 1 | G | blue
+point 0, 6 | Q = 7G | orange
+point 10, 6 | R = 3G | green
+:::
+
+**จุดอ่อนสำคัญ: ห้ามใช้ k ซ้ำ** สมมติเซ็นข้อความที่สอง `z = 4` ด้วย `k = 3` ตัวเดิม จะได้ `(r, s) = (10, 12)` สังเกตว่า **r เหมือนเดิม** (เพราะ R = kG เดิม) ใครเห็นลายเซ็นสองอันนี้ก็คำนวณ private key ได้ทันที:
+
+```
+k = (z1 − z2) / (s1 − s2)  mod n = (12 − 4) / (2 − 12) = 8 / 9  mod 19
+  = 8 × 17 mod 19 = 3          (9⁻¹ mod 19 = 17)
+
+d = (s1 × k − z1) / r      mod n = (2 × 3 − 12) / 10   mod 19
+  = 13 × 2  mod 19 = 7         (−6 ≡ 13, 10⁻¹ mod 19 = 2)
+```
+
+ได้ `d = 7` ซึ่งคือ private key จริง ไม่ต้องแก้ ECDLP เลย และถ้า k แค่ "เดาได้" หรือสุ่มไม่ดีพอก็โจมตีได้ในทำนองเดียวกัน นี่ต่างจาก RSA signature ที่ไม่มีค่าสุ่มลับต่อครั้งแบบนี้
+
+ทางแก้ที่ใช้กันคือสร้าง k จาก private key กับ hash ของข้อความแบบ deterministic แทนการสุ่ม ตาม [RFC 6979](https://www.rfc-editor.org/rfc/rfc6979) (2013) ซึ่ง FIPS 186-5 รับเข้าเป็น deterministic ECDSA แล้ว ส่วน EdDSA (Ed25519) ออกแบบมาให้ k เป็น deterministic ตั้งแต่ต้น
+
+> หมายเหตุ: ของจริงใช้ curve ที่ n ยาวราว 256 bit เช่น P-256 หรือ secp256k1 และ z คือ hash ที่ตัดให้ยาวเท่ากับ n ตัวอย่างนี้เพื่อการเรียนรู้เท่านั้น ให้ใช้ library มาตรฐาน
+
 ### เทคโนโลยีที่ใช้ RSA และ ECC
 
 - **HTTPS / TLS**: certificate ของเว็บไซต์ส่วนใหญ่ยังใช้ลายเซ็น RSA หรือ ECDSA ส่วนการแลก key ใน TLS 1.3 ใช้ (EC)DHE เท่านั้น เพราะ TLS 1.3 ตัดการแลก key แบบ static RSA ออกไปแล้ว เพื่อบังคับให้มี forward secrecy ([RFC 8446](https://www.rfc-editor.org/rfc/rfc8446), ปัจจุบันถูกแทนด้วย [RFC 9846](https://www.rfc-editor.org/info/rfc9846/)) เว็บเก่าที่ยังใช้ TLS 1.2 บางแห่งอาจยังแลก key ด้วย RSA ตรงๆ อยู่
@@ -260,6 +364,7 @@ verify:       s^e mod n = 588^17  mod 3233 = 65  ✓ (ตรงกับข้�
 คณิตศาสตร์ยังแข็งแรง แต่การสร้าง key หรือการใช้งานผิด ผลกระทบจำกัดเฉพาะระบบที่ใช้โค้ดหรือชิปนั้น ตัวอย่าง:
 
 - **ROCA (CVE-2017-15361)**: library ของ Infineon สร้าง RSA key ที่มีโครงสร้างผิดปกติ ทำให้คำนวณ private key จาก public key ได้ กระทบ TPM, YubiKey บางรุ่น, smart card และบัตรประชาชนเอสโตเนียราว 750,000 ใบ ซึ่งต้องออก certificate ใหม่ ([CRoCS paper](https://crocs.fi.muni.cz/public/papers/rsa_ccs17), [NVD](https://nvd.nist.gov/vuln/detail/CVE-2017-15361))
+- **Sony PlayStation 3 (2010)**: Sony ใช้ค่า nonce `k` ตัวเดิมทุกครั้งที่เซ็น firmware ด้วย ECDSA ทีม fail0verflow จึงคำนวณ private key ของ Sony ได้ด้วยวิธีเดียวกับใน demo ECDSA ข้างบน และนำเสนอที่งาน 27C3 เดือนธันวาคม 2010 ทำให้เซ็นโค้ดอะไรก็ได้ให้ PS3 รัน ([fail0verflow, *Console Hacking 2010*, 27C3](https://fahrplan.events.ccc.de/congress/2010/Fahrplan/events/4087.en.html))
 - ปัญหาแบบนี้แก้ได้ด้วยการ patch และออก key ใหม่ ไม่ต้องเปลี่ยน algorithm
 
 ### แบบที่ 2: คณิตศาสตร์ถูก break (Q-Day)
@@ -272,6 +377,39 @@ verify:       s^e mod n = 588^17  mod 3233 = 65  ✓ (ตรงกับข้�
 - **SSH / VPN**: login เข้า server หรือเครือข่ายองค์กรได้โดยปลอมเป็น user หรือ server
 - **Cryptocurrency**: ใครที่ public key ถูกเปิดเผยบน blockchain แล้ว (เช่น address ที่เคยใช้จ่ายเงินออก) อาจถูกคำนวณ private key และโอนเหรียญออกได้ การย้ายไปใช้ลายเซ็นแบบ post-quantum ต้องอาศัยความเห็นพ้องทั้ง community จึงช้ากว่าระบบทั่วไป
 - **บัตรและอุปกรณ์ที่อัปเดตไม่ได้**: smart card, บัตรประชาชน, ชิปใน IoT ที่ key ฝังอยู่ใน hardware ต้องเปลี่ยนตัวอุปกรณ์
+
+### แล้วปัญหา P = NP เกี่ยวไหม?
+
+คำถามที่มักตามมาคือ "ถ้ามีคนพิสูจน์ได้ว่า P = NP แล้ว RSA จะพังไหม" คำตอบสั้นๆ คือเกี่ยวกัน แต่ไม่ตรงไปตรงมาอย่างที่หลายคนคิด
+
+**P vs NP คืออะไร**
+
+- **P** คือกลุ่มปัญหาที่ **หาคำตอบ** ได้เร็ว (polynomial time คือเวลาโตตามขนาดโจทย์แบบ n², n³ ไม่ได้ระเบิดแบบ 2ⁿ)
+- **NP** คือกลุ่มปัญหาที่ถ้ามีคนยื่นคำตอบมาให้ **ตรวจ** ได้เร็ว
+- คำถาม **P = NP?** ถามว่า "ทุกปัญหาที่ตรวจคำตอบได้เร็ว หาคำตอบได้เร็วด้วยหรือเปล่า" เป็นหนึ่งในเจ็ด [Millennium Prize Problems](https://www.claymath.org/millennium-problems) ที่ Clay Mathematics Institute ตั้งรางวัลไว้ 1 ล้านดอลลาร์ตั้งแต่ปี 2000 จนถึงวันนี้ยังไม่มีใครพิสูจน์ได้ นักวิจัยส่วนใหญ่เชื่อว่า P ≠ NP
+
+**ทำไม RSA / ECC อยู่ใน NP** ปัญหาที่ใช้ทั้งสองแบบ "ตรวจง่าย" ตามนิยามของ NP พอดี:
+
+```
+RSA:    ถ้ามีคนบอกว่า 3233 = 61 × 53   → คูณตรวจได้ทันที
+ECC:    ถ้ามีคนบอกว่า k = 7            → คำนวณ 7 × G แล้วเทียบกับ Q ได้ทันที
+ECDSA:  ตรวจลายเซ็นได้เร็ว (ขั้นที่ 3 ใน demo) แต่ปลอมลายเซ็นโดยไม่มี d ต้องยาก
+```
+
+**ถ้าพิสูจน์ได้ว่า P = NP** (และได้ algorithm ที่เร็วจริงในทางปฏิบัติ) RSA, ECC, ECDSA จะถูก break ได้ด้วยคอมพิวเตอร์ธรรมดา ไม่ต้องรอ quantum computer และผลกระทบจะกว้างกว่า Q-Day มาก เพราะ AES, hash และ Post-Quantum Cryptography ก็อาศัยปัญหาที่ "ตรวจง่ายแต่หายาก" เหมือนกัน แทบทุกระบบ crypto ที่ใช้อยู่จะไม่ปลอดภัย
+
+> ข้อสังเกต: นี่เป็นกรณีสมมติ แม้ P = NP จริง ก็อาจเป็นการพิสูจน์ที่ไม่ได้ให้ algorithm มาด้วย หรือได้ algorithm ที่เป็น polynomial แต่ช้ามากจนใช้จริงไม่ได้ (เช่น n¹⁰⁰) ผลในทางปฏิบัติจึงยังขึ้นกับรายละเอียด
+
+**แต่ถ้าพิสูจน์ได้ว่า P ≠ NP ก็ไม่ได้แปลว่า RSA ปลอดภัย** เพราะ:
+
+- P ≠ NP บอกแค่ว่า "มีบางปัญหาใน NP ที่ยาก" โดยเฉพาะกลุ่มที่ยากที่สุดที่เรียกว่า **NP-complete** แต่ factoring กับ discrete log **ไม่เชื่อว่าเป็น NP-complete** (ทั้งสองอยู่ใน NP ∩ coNP คือตรวจได้ทั้งคำตอบ "ใช่" และ "ไม่ใช่" ถ้าเป็น NP-complete ด้วยจะทำให้ NP = coNP ซึ่งนักวิจัยเชื่อว่าไม่จริง) แปลว่า factoring อาจแก้ได้เร็วก็ได้ แม้ P ≠ NP
+- P vs NP พูดถึงโจทย์ที่ยากที่สุด (worst case) แต่ crypto ต้องการให้ **key ที่สุ่มมาเกือบทุกดอก** แก้ยาก (average case) ซึ่งเป็นเงื่อนไขที่แรงกว่า
+
+**ความปลอดภัยของ RSA / ECC จึงเป็นแค่ "สมมติฐาน"** ไม่ใช่สิ่งที่พิสูจน์แล้ว ที่เราเชื่อใจมันได้เพราะคนเก่งๆ พยายามหาวิธีแยกตัวประกอบเร็วๆ มาหลายสิบปีแล้วยังไม่สำเร็จ วิธีที่ดีที่สุดบนคอมพิวเตอร์ธรรมดาตอนนี้ (Number Field Sieve ที่ใช้ทำสถิติ RSA-250) ยังใช้เวลาโตเร็วเกิน polynomial
+
+**ตัวอย่างที่ทำให้เห็นภาพ**: การ **ตรวจว่าเลขเป็นจำนวนเฉพาะหรือไม่** ถูกพิสูจน์ในปี 2002 ว่าอยู่ใน P ([Agrawal, Kayal, Saxena: *PRIMES is in P*](https://annals.math.princeton.edu/2004/160-2/p12), Annals of Mathematics 2004) ทำให้การสร้าง RSA key (หา p, q ที่เป็นจำนวนเฉพาะ) ทำได้เร็ว แต่การ **แยกตัวประกอบ** ยังไม่มีใครรู้ว่าอยู่ใน P หรือไม่ สองโจทย์ที่ดูคล้ายกันจึงยากต่างกันมาก (ในทางปฏิบัติ library ใช้ Miller-Rabin ที่เร็วกว่า AKS)
+
+**แล้ว quantum ล่ะ?** Shor's algorithm ไม่ได้แปลว่า P = NP มันใช้โครงสร้างพิเศษของ factoring และ discrete log ซึ่งไม่ใช่ NP-complete และนักวิจัยไม่เชื่อว่า quantum computer จะแก้ปัญหา NP-complete ได้เร็ว ส่วน Post-Quantum Cryptography ก็ยังอยู่บนสมมติฐานแบบเดียวกัน คือเลือกปัญหา (เช่น lattice) ที่ยังไม่มีใครหาวิธีแก้เร็วได้ ทั้งบนคอมพิวเตอร์ธรรมดาและ quantum แต่ก็ยังไม่มีใครพิสูจน์ได้ว่ายากจริง
 
 ### สิ่งที่ไม่ได้รับผลกระทบมาก
 
@@ -294,12 +432,18 @@ verify:       s^e mod n = 588^17  mod 3233 = 65  ✓ (ตรงกับข้�
 - [Rivest, Shamir, Adleman (1978): A Method for Obtaining Digital Signatures and Public-Key Cryptosystems (bibliographic record)](https://people.csail.mit.edu/rivest/pubs/RSA78.bib.txt)
 - [Koblitz (1987): Elliptic curve cryptosystems, Mathematics of Computation](https://doi.org/10.2307/2007884)
 - [NIST FIPS 186-4: Digital Signature Standard (RSA key generation, Appendix B.3.1)](https://nvlpubs.nist.gov/nistpubs/FIPS/NIST.FIPS.186-4.pdf)
+- [NIST FIPS 186-5: Digital Signature Standard (RSA, ECDSA, EdDSA)](https://csrc.nist.gov/pubs/fips/186-5/final)
+- [Johnson, Menezes, Vanstone (2001): The Elliptic Curve Digital Signature Algorithm (ECDSA)](https://www.cs.miami.edu/~burt/learning/Csc609.142/ecdsa-cert.pdf)
+- [RFC 6979: Deterministic Usage of DSA and ECDSA](https://www.rfc-editor.org/rfc/rfc6979)
+- [fail0verflow: Console Hacking 2010 / PS3 Epic Fail (27C3)](https://fahrplan.events.ccc.de/congress/2010/Fahrplan/events/4087.en.html)
 - [NIST SP 800-57 Part 1 Rev. 5: Recommendation for Key Management](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf)
 - [NIST IR 8547: Transition to Post-Quantum Cryptography Standards (announcement)](https://csrc.nist.gov/News/2026/transition-to-pqc-standards-nist-ir-8547)
 - [NIST IR 8547 (PDF)](https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf)
 - [Gidney (2025): How to factor 2048 bit RSA integers with less than a million noisy qubits](https://arxiv.org/abs/2505.15917)
 - [Babbush, Zalcman, Gidney (2026): Securing Elliptic Curve Cryptocurrencies against Quantum Vulnerabilities (ePrint 2026/625)](https://eprint.iacr.org/2026/625)
 - [Google Research: Safeguarding cryptocurrency by disclosing quantum vulnerabilities responsibly](https://research.google/blog/safeguarding-cryptocurrency-by-disclosing-quantum-vulnerabilities-responsibly/)
+- [Clay Mathematics Institute: Millennium Prize Problems (P vs NP)](https://www.claymath.org/millennium-problems)
+- [Agrawal, Kayal, Saxena (2004): PRIMES is in P, Annals of Mathematics 160(2)](https://annals.math.princeton.edu/2004/160-2/p12)
 - [Paul Zimmermann: Integer factoring records](https://members.loria.fr/PZimmermann/records/factor.html)
 - [RFC 8446: TLS 1.3](https://www.rfc-editor.org/rfc/rfc8446) / [RFC 9846](https://www.rfc-editor.org/info/rfc9846/)
 - [CRoCS: ROCA, Vulnerable RSA generation (CVE-2017-15361)](https://crocs.fi.muni.cz/public/papers/rsa_ccs17)
