@@ -140,11 +140,12 @@ const Bars = ({ values, xLabel, mark }: { values: number[]; xLabel: string; mark
   )
 }
 
-export const Step = ({ n, title, quantum, children }: { n: number; title: string; quantum?: boolean; children: ReactNode }) => (
+// `who` replaces the default "who does this step" tag.
+export const Step = ({ n, title, quantum, who, children }: { n: number; title: string; quantum?: boolean; who?: string; children: ReactNode }) => (
   <section className="sim-step">
     <h4>
       <span className="sim-num">{n}</span> {title}
-      <span className={`sim-who${quantum ? ' q' : ''}`}>{quantum ? 'quantum computer' : 'คอมพิวเตอร์ธรรมดา'}</span>
+      <span className={`sim-who${quantum ? ' q' : ''}`}>{who ?? (quantum ? 'quantum computer' : 'คอมพิวเตอร์ธรรมดา')}</span>
     </h4>
     {children}
   </section>

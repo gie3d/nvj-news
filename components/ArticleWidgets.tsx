@@ -4,6 +4,8 @@ import { useEffect, useState, type ComponentType } from 'react'
 import { createPortal } from 'react-dom'
 import { ShorSimulator } from './ShorSimulator'
 import { ClassicalFactorSimulator } from './ClassicalFactorSimulator'
+import { RsaCalculator } from './RsaCalculator'
+import { EccCalculator } from './EccCalculator'
 
 export type WidgetProps = { attrs: Record<string, string> }
 
@@ -11,6 +13,8 @@ export type WidgetProps = { attrs: Record<string, string> }
 const WIDGETS: Record<string, ComponentType<WidgetProps>> = {
   shor: ShorSimulator,
   'factor-classical': ClassicalFactorSimulator,
+  rsa: RsaCalculator,
+  ecc: EccCalculator,
 }
 
 type Mount = { el: HTMLElement; name: string; attrs: Record<string, string> }
