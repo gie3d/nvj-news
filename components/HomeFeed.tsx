@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import type { PostSummary } from '@/lib/types'
-import { NewsCard } from './NewsCard'
+import { NewsTable } from './NewsTable'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
@@ -93,11 +93,7 @@ export const HomeFeed = ({ posts }: { posts: PostSummary[] }) => {
         {filtered.length === 0 ? (
           <div className="card empty">No articles match these filters.</div>
         ) : (
-          <div className="news-grid">
-            {filtered.map((p) => (
-              <NewsCard key={p.slug} post={p} />
-            ))}
-          </div>
+          <NewsTable posts={filtered} />
         )}
       </section>
 

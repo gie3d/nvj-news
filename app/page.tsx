@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { readAllPosts, toSummary } from '@/lib/posts'
 import { SITE } from '@/lib/site'
 import { HomeFeed } from '@/components/HomeFeed'
-import { NewsCard } from '@/components/NewsCard'
+import { NewsTable } from '@/components/NewsTable'
 
 const HomePage = () => {
   const posts = readAllPosts().map(toSummary)
@@ -15,13 +15,9 @@ const HomePage = () => {
       {!lead && <div className="card empty">No articles yet.</div>}
 
       {lead && (
-        // Filters live in the URL; the fallback is the unfiltered grid for the static HTML.
+        // Filters live in the URL; the fallback is the unfiltered table for the static HTML.
         <Suspense
-          fallback={
-            <div className="news-grid">
-              {posts.map((p) => <NewsCard key={p.slug} post={p} />)}
-            </div>
-          }
+          fallback={<NewsTable posts={posts} />}
         >
           <HomeFeed posts={posts} />
         </Suspense>
