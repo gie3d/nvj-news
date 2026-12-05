@@ -76,11 +76,16 @@ a { color: inherit; text-decoration: none; }
   padding-top: .4rem; padding-bottom: .45rem;
   font-size: .8rem; color: var(--ink-3); white-space: nowrap; overflow: hidden;
 }
-.head-section .wrap > span { display: flex; align-items: center; gap: .4rem; min-width: 0; }
-.head-section .wrap > span:last-child { color: var(--ink); font-weight: 500; }
+.head-section .crumb { display: flex; align-items: center; gap: .4rem; min-width: 0; }
+.head-section .crumb[data-current] { color: var(--ink); font-weight: 500; }
 .head-section a { overflow: hidden; text-overflow: ellipsis; }
 .head-section a:hover { color: var(--accent); }
 .head-section .sep { color: var(--ink-3); }
+.head-section .read-pct { margin-left: auto; padding-left: 1rem; flex-shrink: 0; color: var(--ink-3); font-weight: 400; }
+.read-progress {
+  position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; z-index: 1;
+  background: #F26B1D; transform-origin: left; transition: transform .1s linear;
+}
 
 main.wrap { padding-top: 1.5rem; padding-bottom: 4rem; }
 @media (min-width: 640px) { main.wrap { padding-top: 2.5rem; } }

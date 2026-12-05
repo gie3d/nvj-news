@@ -8,21 +8,34 @@ interface Crumb {
   text: string
 }
 
-// Under the site header, shows the section (## and ###) the reader is currently in.
+// Under the site header, shows the section (## and ###) the reader is currently in, and how far through the article
+// they are (a line along the header's bottom edge plus a percentage).
 export const HeaderSection = () => {
   const pathname = usePathname()
   const [trail, setTrail] = useState<Crumb[]>([])
+  const [progress, setProgress] = useState<number | null>(null)
 
   useEffect(() => {
     setTrail([])
-    const heads = Array.from(document.querySelectorAll<HTMLElement>('.md h1, .md h2, .md h3'))
-    if (heads.length === 0) return
+    setProgress(null)
+    const body = document.querySelector<HTMLElement>('.article-head + .md')
+    if (!body) return
+    const heads = Array.from(body.querySelectorAll<HTMLElement>('h1, h2, h3'))
     let frame = 0
 
     const update = () => {
       frame = 0
       // A heading counts as "passed" once it reaches the header's top row plus room for this bar.
-      const line = (document.querySelector('.site-head .wrap')?.getBoundingClientRect().bottom ?? 0) + 48
+      const headBottom = document.querySelector('.site-head .wrap')?.getBoundingClientRect().bottom ?? 0
+      const line = headBottom + 48
+
+      // 0% when the article body starts under the header, 100% when its end reaches the bottom of the window.
+      const r = body.getBoundingClientRect()
+      const span = r.height - (window.innerHeight - headBottom)
+      const atEnd = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
+      const pct = atEnd || span <= 0 ? 100 : Math.round(Math.min(1, Math.max(0, (headBottom - r.top) / span)) * 100)
+      setProgress(pct)
+
       let current = -1
       for (let i = 0; i < heads.length; i++) {
         if (heads[i].getBoundingClientRect().top <= line) current = i
@@ -57,11 +70,12 @@ export const HeaderSection = () => {
   }, [pathname])
 
   const show = trail.length > 0
+  if (progress === null) return null
   return (
     <div className="head-section" data-show={show || undefined} aria-hidden={!show}>
       <nav className="wrap" aria-label="Current section">
         {trail.map((c, i) => (
-          <span key={c.id || i}>
+          <span key={c.id || i} className="crumb" data-current={i === trail.length - 1 || undefined}>
             {i > 0 && <span className="sep" aria-hidden>|</span>}
             {c.id ? (
               <a href={`#${c.id}`} tabIndex={show ? 0 : -1}>{c.text}</a>
@@ -70,7 +84,17 @@ export const HeaderSection = () => {
             )}
           </span>
         ))}
+        <span className="read-pct num">{progress}%</span>
       </nav>
+      <div
+        className="read-progress"
+        role="progressbar"
+        aria-label="Reading progress"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={progress}
+        style={{ transform: `scaleX(${progress / 100})` }}
+      />
     </div>
   )
 }
