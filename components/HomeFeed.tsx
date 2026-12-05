@@ -94,8 +94,8 @@ export const HomeFeed = ({ posts }: { posts: PostSummary[] }) => {
           <div className="card empty">No articles match these filters.</div>
         ) : (
           <div className="news-grid">
-            {filtered.map((p, i) => (
-              <NewsCard key={p.slug} post={p} featured={!active && i === 0} />
+            {filtered.map((p) => (
+              <NewsCard key={p.slug} post={p} />
             ))}
           </div>
         )}

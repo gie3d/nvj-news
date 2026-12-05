@@ -5,6 +5,7 @@ import { readAllPosts, readPost } from '@/lib/posts'
 import { renderMarkdown, extractHeadings } from '@/lib/markdown'
 import { topicSlug } from '@/lib/types'
 import { PostMeta } from '@/components/PostMeta'
+import { ArticleWidgets } from '@/components/ArticleWidgets'
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -65,6 +66,7 @@ const ArticlePage = async ({ params }: Props) => {
           )}
         </header>
         <div className="md" dangerouslySetInnerHTML={{ __html: html }} />
+        {html.includes('data-widget=') && <ArticleWidgets key={slug} />}
         {older && (
           <Link href={`/${older.slug}`} className="card next">
             <small>Previous article</small>

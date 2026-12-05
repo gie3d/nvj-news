@@ -19,7 +19,7 @@ const HomePage = () => {
         <Suspense
           fallback={
             <div className="news-grid">
-              {posts.map((p, i) => <NewsCard key={p.slug} post={p} featured={i === 0} />)}
+              {posts.map((p) => <NewsCard key={p.slug} post={p} />)}
             </div>
           }
         >

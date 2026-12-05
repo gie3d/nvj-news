@@ -86,6 +86,18 @@ export function renderMarkdown(src: string): string {
       out.push(renderGraph(parseAttrs(graphStart[1]), body))
       continue
     }
+    // `:::widget shor n=15` — a placeholder that components/ArticleWidgets.tsx mounts an interactive component into.
+    const widget = line.match(/^:::widget\s+([a-z][\w-]*)(.*)$/)
+    if (widget) {
+      i++
+      const data = Object.entries(parseAttrs(widget[2]))
+        .map(([k, v]) => ` data-${k.toLowerCase()}="${escapeHtml(v).replace(/"/g, '&quot;')}"`)
+        .join('')
+      out.push(
+        `<div class="widget" data-widget="${widget[1]}"${data}><p class="widget-fallback">กำลังโหลดตัวจำลอง… (ต้องเปิด JavaScript)</p></div>`
+      )
+      continue
+    }
     const galleryStart = line.match(/^:::gallery(?:\s+size=(\w+))?\s*$/)
     if (galleryStart) {
       const defaultSize = galleryStart[1] || 'sm'
