@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { Geist, Geist_Mono, Chakra_Petch } from 'next/font/google'
 import { SiteHeader } from '@/components/SiteHeader'
+import { GoogleAnalytics } from '@/components/GoogleAnalytics'
 import { SITE } from '@/lib/site'
 import './globals.css'
 
@@ -29,6 +30,7 @@ const RootLayout = ({ children }: { children: React.ReactNode }) => (
           {SITE.name} · Summaries compiled from cited sources. Check the originals before relying on any detail.
         </div>
       </footer>
+      <GoogleAnalytics />
     </body>
   </html>
 )
