@@ -1,4 +1,5 @@
 import { highlight } from 'sugar-high'
+import { renderChart } from './chart'
 import { parseAttrs, renderGraph } from './graph'
 
 export interface Heading {
@@ -77,13 +78,14 @@ export function renderMarkdown(src: string): string {
       )
       continue
     }
-    const graphStart = line.match(/^:::graph\b(.*)$/)
+    const graphStart = line.match(/^:::(graph|chart)\b(.*)$/)
     if (graphStart) {
       i++
       const body: string[] = []
       while (i < lines.length && !/^:::\s*$/.test(lines[i]) && !/^#{1,4}\s/.test(lines[i])) body.push(lines[i++])
       if (i < lines.length && /^:::\s*$/.test(lines[i])) i++
-      out.push(renderGraph(parseAttrs(graphStart[1]), body))
+      const attrs = parseAttrs(graphStart[2])
+      out.push(graphStart[1] === 'chart' ? renderChart(attrs, body) : renderGraph(attrs, body))
       continue
     }
     // `:::widget shor n=15` — a placeholder that components/ArticleWidgets.tsx mounts an interactive component into.
