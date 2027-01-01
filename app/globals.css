@@ -200,8 +200,18 @@ main.wrap { padding-top: 1.5rem; padding-bottom: 4rem; }
 .empty { padding: 3rem 1.5rem; text-align: center; color: var(--ink-3); font-size: .9rem; }
 
 /* ---------- header nav ---------- */
-.site-nav { display: flex; gap: 1rem; font-size: .88rem; color: var(--ink-2); }
+.site-nav { display: flex; align-items: center; gap: .75rem; flex-shrink: 0; font-size: .88rem; color: var(--ink-2); }
 .site-nav a:hover { color: var(--ink); }
+.nav-refresh {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 1.8rem; height: 1.8rem; padding: 0;
+  border: 0; border-radius: 6px; background: none; color: inherit; cursor: pointer;
+  transition: background-color .15s, color .15s;
+}
+.nav-refresh:hover { background: var(--track); color: var(--ink); }
+.nav-refresh:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nav-refresh[data-spinning] svg { animation: nav-spin .7s linear infinite; }
+@keyframes nav-spin { to { transform: rotate(360deg); } }
 
 /* ---------- stats ---------- */
 /* One-hue sequential scale from the brand orange, mixed into the track colour so dark mode gets its own steps. */

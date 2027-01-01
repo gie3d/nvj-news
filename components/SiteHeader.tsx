@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { SITE } from '@/lib/site'
 import { HeaderTitle } from './HeaderTitle'
 import { HeaderSection } from './HeaderSection'
+import { RefreshButton } from './RefreshButton'
 
 export const SiteHeader = () => (
   <header className="site-head">
@@ -15,6 +16,7 @@ export const SiteHeader = () => (
       </div>
       <nav className="site-nav" aria-label="Site">
         <Link href="/stats">Stats</Link>
+        <RefreshButton />
       </nav>
     </div>
     <HeaderSection />
