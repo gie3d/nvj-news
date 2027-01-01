@@ -2,9 +2,9 @@
 title: "NSA และ NIST ออกแถลงการณ์อัปเดต PQC: ระบุชื่ออัลกอริทึมที่ต้องเลิกใช้ และลดเส้นตาย P-256 / Ed25519"
 excerpt: "5 หน่วยงานสหรัฐออกแถลงการณ์ติดตามผลเมื่อ 30 ธ.ค. 2026 ระบุชื่อ DSA, DH กลุ่มเก่า, pairing-based crypto และ elliptic curve เล็กกว่า 384 บิต (รวม P-256, Ed25519) ขณะที่ NIST ปรับ P-256 และ Ed25519 เป็น deprecated ทันที และห้ามใช้สร้างการป้องกันใหม่หลังสิ้นปี 2027"
 date: "2027-01-01"
-maturity: "seedling"
+maturity: "budding"
 topic: "Tech"
-tags: ["cryptography", "security", "post-quantum", "nist", "nsa", "ecc"]
+tags: ["cryptography", "security", "post-quantum", "nist", "nsa", "ecc", "bitcoin"]
 author: "ai"
 ---
 
@@ -74,10 +74,19 @@ NIST ย้ำว่าได้ประเมินงานวิจัยล
 - **ระบบ hybrid ที่เปิดใช้แล้วให้คงไว้:** หากเปิดใช้ hybrid key exchange อย่าง `X25519MLKEM768` บน TLS 1.3 อยู่แล้ว **ไม่ต้องถอดออก** เพราะแนวทางของ NIST เปิดทางให้ hybrid ที่จับคู่กับ `ML-KEM` ยังใช้ได้ต่อ และช่วยป้องกันความเสี่ยง "harvest now, decrypt later" ได้ทันที (อ่านพื้นฐานเพิ่มเติมใน[บทความ Shor's algorithm](/2026-12-05-shors-algorithm-explained))
 - **วางทางผ่านสำหรับลายเซ็น:** หากระบบหรือ vendor ยังไม่พร้อมรองรับ `ML-DSA` การขยับจาก `P-256` ไป `P-384` ใช้เป็นทางผ่านได้ถึงสิ้นปี 2028 แต่ควรออกแบบให้เปลี่ยนอัลกอริทึมได้ง่าย (crypto agility) เพื่อต่อยอดสู่ PQC ก่อนปี 2032
 
-### Crypto / Blockchain
+### ผลกระทบต่อ Bitcoin
 
-- แถลงการณ์ของรัฐบาลสหรัฐไม่ได้เอ่ยชื่อ Bitcoin หรือ Ethereum โดยตรง แต่หมวดที่ถูกระบุชื่อพาดพิงโครงสร้างที่วงการคริปโตใช้จริงอยู่ 2 จุด คือ **pairing-based cryptography** (ที่ใช้ในลายเซ็น BLS และระบบ zero-knowledge proof หลายตัว) ซึ่งถูกจัดอยู่ในกลุ่มเสี่ยงที่สุด และ **Prime Field Elliptic Curves อื่นๆ ที่ไม่ใช่ P-384 หรือ P-521** ซึ่งตรงกับขนาด 256 บิตของ `secp256k1` ที่ใช้ใน Bitcoin และ Ethereum (ดูพื้นฐานใน[บทความ RSA, ECC และ ECDSA](/2026-12-04-rsa-and-ecc-explained))
-- การย้ายเครือข่ายบล็อกเชนต้องอาศัยความเห็นพ้องของทั้งชุมชนและผู้ดูแลกระเป๋าเงิน จึงมีแรงเสียดทานและใช้เวลานานกว่าระบบองค์กรทั่วไปมาก
+- **ไม่ได้ถูกสั่งห้ามและยังไม่ถูก break แต่เข้าข่ายโดยตรงตามหมวดหมู่:** แถลงการณ์ของ 5 หน่วยงานสหรัฐ **ไม่ได้เอ่ยชื่อ Bitcoin หรือ `secp256k1`** ไม่มีคำสั่งบังคับหรือเส้นตายต่อเครือข่าย และยังไม่มีหลักฐานสาธารณะว่ามีใครเจาะลายเซ็นของ Bitcoin ได้ แต่ Bitcoin ใช้ **ECDSA** และ **Schnorr** (ตั้งแต่ Taproot ปี 2021) บนเส้นโค้ง **`secp256k1`** ซึ่งเป็น prime-field elliptic curve ขนาด 256 บิต จึงตกอยู่ในกลุ่มที่ 4 ของแถลงการณ์ ("Prime Field Elliptic Curves other than P-384 or P-521") และอยู่ต่ำกว่าเกณฑ์ 384 บิตตามเส้นตายใหม่ของ NIST (ดูพื้นฐานเพิ่มเติมใน[บทความ RSA, ECC และ ECDSA](/2026-12-04-rsa-and-ecc-explained))
+- **ไม่ได้เสี่ยงเท่ากันทุกเหรียญ — จุดสำคัญคือ public key ถูกเปิดเผยหรือยัง:** ผู้โจมตี elliptic curve ต้องเห็น **public key** ก่อน เหรียญที่เสี่ยงที่สุดหากมีการโจมตีที่ใช้งานได้จริงคือกลุ่มที่ public key แสดงอยู่บน blockchain แล้ว ได้แก่ output แบบ **P2PK** ยุคแรก, **Taproot (P2TR)** (ซึ่งเปิดเผย public key ในตัว output), bare multisig และ **address ที่ถูกใช้ซ้ำ (reused addresses)** ส่วนเหรียญใน address แบบ P2PKH หรือ SegWit ที่ไม่เคยใช้จ่ายออกจะซ่อน public key ไว้หลัง hash (`SHA-256` + `RIPEMD-160`) และเปิดเผยเฉพาะช่วงสั้นๆ ตอนส่งธุรกรรม ตัวเลขประเมินเหรียญที่ public key เปิดเผยแล้วต่างกันตามวิธีนับ: **Glassnode** ประเมินราว **6.04 ล้าน BTC** (เปิดเผยโดยโครงสร้างราว 1.92 ล้าน BTC และจากการใช้ซ้ำราว 4.12 ล้าน BTC), **Galaxy Research** (ธ.ค. 2026) ประเมินราว **6.88 ล้าน BTC** และรายงานข่าวบางแห่งอ้างตัวเลขของ **Kaspersky** ราว **7.2 ล้าน BTC**
+- **แรงกดดันต่อแผนอัปเกรดของนักพัฒนา Bitcoin (Waystone, P-521 และ SHRINCS):** วันเดียวกับที่แถลงการณ์สหรัฐออก (30 ธ.ค. 2026) **Matt Corallo** และทีมผู้พัฒนาข้อเสนอ soft fork ชื่อ **Waystone** เผยแพร่[อัปเดตบน Delving Bitcoin](https://delvingbitcoin.org/t/waystone-updates/4108) พร้อมร่าง BIP 3 ฉบับ (Wayscript, Waystone และ Schnorr Signatures สำหรับ `secp521r1`) โดยยอมปรับให้ output แบบใหม่ (Pay-to-Merkle-Root หรือ P2MR) ยังเลือกใช้ `secp256k1` เดี่ยวๆ ได้เพื่อให้สร้างฉันทามติในชุมชนง่ายขึ้น แต่ Corallo ย้ำว่าคำเตือนวันที่ 30 ธ.ค. เพิ่มน้ำหนักว่า 256-bit EC อาจอ่อนแอลงจริง และไม่แนะนำให้ wallet ใหม่พึ่งพา `secp256k1` เพียงอย่างเดียว พร้อมระบุชัดว่าจะ **ไม่ใช้วิธี freeze เหรียญเก่าหรือห้ามธุรกรรม** ขณะที่ **Adam Back** (ซีอีโอ Blockstream) แนะนำเมื่อ 31 ธ.ค. ให้ผู้ถือระยะยาว (cold storage) เตรียมใช้ **`secp521r1` (P-521)** ควบคู่กับลายเซ็นแบบ hash-based อย่าง **SHRINCS** เมื่ออัปเกรดพร้อมใช้งาน ([CoinMarketCap](https://coinmarketcap.com/academy/article/bitcoin-p521-shrincs-nist-advisory-adam-back))
+- **ท่าทีผู้เชี่ยวชาญ:** ศ. **Matthew Green** (Johns Hopkins) ให้สัมภาษณ์กับ [Cointelegraph](https://cointelegraph.com/news/us-agencies-identify-cryptography-at-risk-from-ai-advances) ว่าทั้ง Bitcoin และ Ethereum มีนักพัฒนาและแผนอัปเกรดที่ดี หากเร่งดำเนินการโดยไม่ถกเถียงกันยืดเยื้อเกินไปผู้ถือทั่วไปน่าจะปลอดภัย ส่วน **Charles Guillemet** (CTO ของ Ledger) เตือนว่าเรายังไม่รู้ 3 เรื่องสำคัญ คือเส้นโค้งพวกนี้อ่อนแอลงแค่ไหน ต้นทุนการโจมตีเท่าไร และเหลือเวลาอีกนานแค่ไหน
+- **ฝั่งสถาบัน ผู้รับฝากสินทรัพย์ และตลาด:** แม้เส้นตายสิ้นปี 2027 ของ NIST จะไม่บังคับโปรโตคอล Bitcoin โดยตรง แต่โครงสร้างพื้นฐานของธนาคาร, ETF custodian และระบบ HSM ที่ต้องผ่านเกณฑ์ **FIPS 140** หรืออยู่ใต้การกำกับ (เช่น [NY DFS](https://www.dfs.ny.gov/industry_guidance/industry_letters/il20261231-Accelerated-Migration-of-Specific-Cryptographic-Algorithms-to-Post-Quantum-Cryptography)) จะเจอแรงกดดันให้เร่งประเมินความเสี่ยงคีย์ 256 บิต ด้านตลาด ความกังวลเรื่อง AI cryptanalysis ตลอดเดือน ธ.ค. เป็นหนึ่งในปัจจัยกดดันราคา Bitcoin (เคลื่อนไหวแถว $48,600–$49,200 ช่วงวันที่ 30–31 ธ.ค. หลังลงไปแตะจุดต่ำสุดของปีราว $40,788 ต้นเดือน ธ.ค. ตามรายงานข่าว) และโจทย์ระยะยาวที่ยังไม่มีข้อสรุปคือ **เหรียญเก่าที่เจ้าของทำกุญแจหาย (lost coins)** ซึ่งไม่สามารถย้ายไป address แบบใหม่ได้เอง
+- **สิ่งที่ผู้ถือ Bitcoin ทำได้ตอนนี้:** ยังไม่ต้องตื่นตระหนกเพราะยังไม่มีการโจมตีที่ใช้ได้จริงในทางปฏิบัติ สิ่งที่ทำได้ทันทีคือ **หลีกเลี่ยงการใช้ address ซ้ำ** เพื่อไม่ให้ public key เปิดเผยบนเชนโดยไม่จำเป็น และติดตามแผนอัปเกรดของเครือข่ายรวมถึงการรองรับจากผู้ผลิต hardware wallet และ custodian ที่ใช้งานอยู่
+
+### บล็อกเชนอื่น (Ethereum, Solana, Sui)
+
+- แถลงการณ์วันที่ 30 ธ.ค. ส่งผลเชิงสัญลักษณ์แรงยิ่งกว่าต่อเครือข่ายที่พึ่งพากลุ่มเสี่ยงระดับ 1 หรืออัลกอริทึมที่ถูกเอ่ยชื่อตรงๆ: **Ethereum** ใช้ทั้ง `secp256k1` สำหรับบัญชีทั่วไป และ **pairing-based cryptography (BLS12-381)** สำหรับลายเซ็นของ validator (ซึ่งอยู่ในกลุ่มเสี่ยงที่สุดที่สหรัฐแนะนำให้แก้ทันที โดย Matthew Green ย้ำว่าความเสี่ยงเชิงทฤษฎีหลักของ Ethereum อยู่ที่ staked ETH และทีมผู้พัฒนากำลังผลักดันการย้ายไปลายเซ็นแบบ hash-based)
+- **Solana** ใช้ `Ed25519` และ **Sui** รองรับ `ECDSA P-256` ซึ่งทั้งสองชื่อปรากฏในแถลงการณ์ตรงๆ ตามรายงานของ [Cointelegraph](https://cointelegraph.com/news/us-agencies-identify-cryptography-at-risk-from-ai-advances) ทั้งสองเครือข่ายกำลังเร่งพัฒนาและเปิดใช้ทางเลือกแบบ post-quantum อยู่เช่นกัน
 
 ### ข้อจำกัดและคำถามที่ยังเปิดอยู่
 
@@ -96,12 +105,15 @@ NIST ย้ำว่าได้ประเมินงานวิจัยล
 - [NY DFS: Cybersecurity Alert – Accelerated Migration of Specific Cryptographic Algorithms to Post-Quantum Cryptography (31 Dec 2026)](https://www.dfs.ny.gov/industry_guidance/industry_letters/il20261231-Accelerated-Migration-of-Specific-Cryptographic-Algorithms-to-Post-Quantum-Cryptography)
 - [Anthropic: Joint statement from Anthropic and OpenAI on recent advances in cryptography (5 Dec 2026)](https://www.anthropic.com/news/joint-statement-cryptography)
 - [OpenAI: Joint statement from OpenAI and Anthropic on recent advances in cryptography (5 Dec 2026)](https://openai.com/index/joint-statement-recent-advances-cryptography/)
+- [Delving Bitcoin (Matt Corallo): Waystone Updates (30 Dec 2026)](https://delvingbitcoin.org/t/waystone-updates/4108)
 
 **News & analysis**
 - [Feisty Duck (Ivan Ristić): Goodbye EC-256 (31 Dec 2026)](https://www.feistyduck.com/newsletter/issue_144_goodbye_ec-256)
 - [Secria: NIST deprecated algorithms: the new P-256, Ed25519 and RSA dates (31 Dec 2026)](https://secria.me/blog/nist-deprecated-algorithms/)
 - [The Qubit Report: Five U.S. Agencies Issue Follow-Up Joint Statement on Post-Quantum Cryptography (31 Dec 2026)](https://thequbitreport.com/security-policy/2026/12/31/five-u-s-agencies-issue-follow-up-joint-statement-on-post-quantum-cryptography/)
 - [DigiCert: Browsers move to accelerate the post-quantum certificate transition (FAQ)](https://knowledge.digicert.com/general-information/faq-browsers-move-to-accelerate-post-quantum-certificate-transition)
+- [Cointelegraph: US Agencies Name Cryptography at Risk From AI Advances (30 Dec 2026)](https://cointelegraph.com/news/us-agencies-identify-cryptography-at-risk-from-ai-advances)
+- [CoinMarketCap Academy: Bitcoin Holders Should Use P-521 and SHRINCS — Adam Back (31 Dec 2026)](https://coinmarketcap.com/academy/article/bitcoin-p521-shrincs-nist-advisory-adam-back)
 
 **บทความที่เกี่ยวข้อง**
 - [Post-Quantum Cryptography: ทำไม Big Tech ถึงออกมาพูดพร้อมกัน](/2026-12-04-post-quantum-joint-statement)
